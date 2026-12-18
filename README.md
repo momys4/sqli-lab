@@ -117,3 +117,11 @@ python3 sqli2.py dump -u http://lab/item.php -p id -t users -o out/users.csv --o
 - `blind` / `time`: extracted character by character, slow — use `--delay` as needed to avoid rate limits.
 - `dump` writes and flushes the CSV row by row, so it is safe to stop with `Ctrl+C`.
 - The session stores cookies + tokens and is saved with `0600` permissions. Do not commit it.
+
+## Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow.
+
+## License
+
+[MIT](LICENSE)
