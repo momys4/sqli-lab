@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-sqli2.py - toolkit SQLi lanjutan: session/CSRF aware, enumerasi, dump CSV.
+sqli2.py - advanced SQLi toolkit: session/CSRF aware, enumeration, CSV dump.
 
-Mode:
-  auth      login pakai kredensial + auto-handle CSRF token, simpan session
-  detect    cek parameter rentan (error/boolean/time)
-  columns   hitung jumlah kolom (buat UNION)
-  union     tarik satu query lewat UNION
-  blind     tarik satu query lewat boolean blind
-  time      tarik satu query lewat time blind
-  fuzz      fuzz payload login bypass
-  tables    enumerasi nama tabel
-  cols      enumerasi nama kolom sebuah tabel
-  dump      dump tabel ke CSV (streaming, resumable)
+Modes:
+  auth      log in with credentials + auto-handle CSRF token, save session
+  detect    check for vulnerable parameters (error/boolean/time)
+  columns   count columns (for UNION)
+  union     extract a single query via UNION
+  blind     extract a single query via boolean blind
+  time      extract a single query via time blind
+  fuzz      fuzz login bypass payloads
+  tables    enumerate table names
+  cols      enumerate column names of a table
+  dump      dump a table to CSV (streaming, resumable)
 
-Contoh:
+Examples:
   python sqli2.py auth -u http://lab/login.php -f username -f password \
       --user admin --pass admin --success-sig Dashboard --save-session s.json
 
@@ -23,7 +23,7 @@ Contoh:
   python sqli2.py dump   -u http://lab/item.php -p id -t users --limit 500 \
       -o out/users.csv --channel blind
 
-Hanya untuk target yang lo punya izin.
+For authorized targets only.
 """
 
 import argparse
@@ -595,19 +595,19 @@ def fuzz_login(t, fields):
 
 # ======================================================================= main
 EPILOG = r"""
-MODE:
-  auth      login + handle CSRF, simpan session
-  detect    cek parameter rentan (error/boolean/time)
-  columns   hitung jumlah kolom untuk UNION
-  union     tarik satu query lewat UNION
-  blind     tarik satu query lewat boolean blind
-  time      tarik satu query lewat time blind
-  fuzz      fuzz payload login bypass
-  tables    enumerasi nama tabel
-  cols      enumerasi nama kolom sebuah tabel
-  dump      dump tabel ke CSV (streaming, resumable)
+MODES:
+  auth      log in + handle CSRF, save session
+  detect    check for vulnerable parameters (error/boolean/time)
+  columns   count columns for UNION
+  union     extract a single query via UNION
+  blind     extract a single query via boolean blind
+  time      extract a single query via time blind
+  fuzz      fuzz login bypass payloads
+  tables    enumerate table names
+  cols      enumerate column names of a table
+  dump      dump table to CSV (streaming, resumable)
 
-CONTOH:
+EXAMPLES:
   sqli2.py auth -u http://lab/login.php -f user -f pass --user a --pass b
   sqli2.py detect -u http://lab/item.php -p id
   sqli2.py tables -u http://lab/item.php -p id --load-session s.json
@@ -619,92 +619,92 @@ class _Parser(argparse.ArgumentParser):
     def error(self, message):
         self.print_usage(sys.stderr)
         self.exit(2, f"{self.prog}: error: {message}\n"
-                     f"       coba '{self.prog} --help' buat daftar opsi.\n")
+                     f"       try '{self.prog} --help' for the list of options.\n")
 
 
 def build_parser():
     ap = _Parser(
         prog="sqli2.py",
         usage="%(prog)s <mode> -u URL [options]\n       %(prog)s --help",
-        description="Toolkit SQLi lanjutan untuk lab / target berizin. "
-                    "Deteksi dulu, baru ekstrak.",
+        description="Advanced SQLi toolkit for labs / authorized targets. "
+                    "Detect first, then extract.",
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     ap.add_argument("mode", metavar="MODE",
                     choices=["auth", "detect", "columns", "union", "blind",
                              "time", "fuzz", "tables", "cols", "dump"],
-                    help="mode operasi (lihat daftar MODE di bawah)")
+                    help="operation mode (see MODES below)")
 
-    g = ap.add_argument_group("target & koneksi")
+    g = ap.add_argument_group("target & connection")
     g.add_argument("-u", "--url", metavar="URL", required=True,
-                   help="URL target")
+                   help="target URL")
     g.add_argument("-m", "--method", metavar="METHOD", default="GET",
-                   choices=["GET", "POST"], help="metode HTTP (default: GET)")
+                   choices=["GET", "POST"], help="HTTP method (default: GET)")
     g.add_argument("-d", "--data", metavar="K=V", action="append", default=[],
-                   help="pasangan key=val tambahan (bisa diulang)")
-    g.add_argument("--cookie", metavar="COOKIE", help="header Cookie mentah")
+                   help="extra key=val pair (repeatable)")
+    g.add_argument("--cookie", metavar="COOKIE", help="raw Cookie header")
     g.add_argument("--header", metavar="'K: V'", action="append", default=[],
-                   help="header tambahan (bisa diulang)")
-    g.add_argument("--proxy", metavar="URL", help="proxy HTTP(S)")
+                   help="extra header (repeatable)")
+    g.add_argument("--proxy", metavar="URL", help="HTTP(S) proxy")
     g.add_argument("--no-verify", dest="verify", action="store_false",
-                   help="matikan verifikasi TLS")
-    g.add_argument("--delay", metavar="DETIK", type=float, default=0.0,
-                   help="jeda antar request (default: 0)")
-    g.add_argument("--timeout", metavar="DETIK", type=float, default=25,
-                   help="timeout request (default: 25)")
+                   help="disable TLS verification")
+    g.add_argument("--delay", metavar="SEC", type=float, default=0.0,
+                   help="delay between requests (default: 0)")
+    g.add_argument("--timeout", metavar="SEC", type=float, default=25,
+                   help="request timeout (default: 25)")
 
     g = ap.add_argument_group("auth & session")
     g.add_argument("-f", "--field", metavar="FIELD", action="append", default=[],
-                   help="field form login (bisa diulang)")
+                   help="login form field (repeatable)")
     g.add_argument("--user-field", metavar="FIELD", default="username",
-                   help="nama field username (default: username)")
+                   help="username field name (default: username)")
     g.add_argument("--pass-field", metavar="FIELD", default="password",
-                   help="nama field password (default: password)")
-    g.add_argument("--user", metavar="USER", help="kredensial username")
-    g.add_argument("--pass", dest="pw", metavar="PASS", help="kredensial password")
+                   help="password field name (default: password)")
+    g.add_argument("--user", metavar="USER", help="username credential")
+    g.add_argument("--pass", dest="pw", metavar="PASS", help="password credential")
     g.add_argument("--success-sig", metavar="STR",
-                   help="string penanda login sukses")
+                   help="string that marks a successful login")
     g.add_argument("--save-session", metavar="FILE",
-                   help="simpan cookie/token ke file JSON")
+                   help="save cookies/tokens to a JSON file")
     g.add_argument("--load-session", metavar="FILE",
-                   help="muat cookie/token dari file JSON")
+                   help="load cookies/tokens from a JSON file")
     g.add_argument("--token-url", metavar="URL",
-                   help="URL buat refresh token (default: URL target)")
+                   help="URL to refresh tokens from (default: target URL)")
     g.add_argument("--token-refresh", action="store_true",
-                   help="refresh token tiap request")
+                   help="refresh token on every request")
 
     g = ap.add_argument_group("injection")
     g.add_argument("-p", "--param", metavar="PARAM",
-                   help="parameter yang diinject")
+                   help="parameter to inject")
     g.add_argument("--db", metavar="DB", default="mysql",
                    choices=["mysql", "postgres", "mssql", "sqlite"],
-                   help="DBMS target (default: mysql)")
+                   help="target DBMS (default: mysql)")
     g.add_argument("--comment", metavar="STR", default="-- -",
-                   help="komentar SQL penutup (default: '-- -')")
+                   help="SQL closing comment (default: '-- -')")
     g.add_argument("--channel", metavar="CHANNEL", default="blind",
                    choices=["union", "blind", "time"],
-                   help="kanal ekstraksi (default: blind)")
+                   help="extraction channel (default: blind)")
     g.add_argument("-c", "--cols", metavar="N", type=int,
-                   help="jumlah kolom (lewati probing)")
+                   help="column count (skip probing)")
 
-    g = ap.add_argument_group("ekstraksi & output")
-    g.add_argument("-t", "--table", metavar="TABLE", help="nama tabel target")
+    g = ap.add_argument_group("extraction & output")
+    g.add_argument("-t", "--table", metavar="TABLE", help="target table name")
     g.add_argument("-C", "--column", metavar="COL", action="append", default=[],
-                   help="nama kolom untuk dump (bisa diulang)")
+                   help="column name to dump (repeatable)")
     g.add_argument("-q", "--query", metavar="SQL", default="SELECT version()",
-                   help="query skalar (default: SELECT version())")
+                   help="scalar query (default: SELECT version())")
     g.add_argument("--limit", metavar="N", type=int, default=200,
-                   help="batas baris dump (default: 200)")
+                   help="max dump rows (default: 200)")
     g.add_argument("--offset", metavar="N", type=int, default=0,
-                   help="offset awal dump (default: 0)")
+                   help="starting dump offset (default: 0)")
     g.add_argument("-o", "--out", metavar="FILE",
-                   help="path CSV output (default: dump_<table>.csv)")
+                   help="CSV output path (default: dump_<table>.csv)")
 
-    g = ap.add_argument_group("lain-lain")
-    g.add_argument("--no-banner", action="store_true", help="sembunyikan banner")
+    g = ap.add_argument_group("misc")
+    g.add_argument("--no-banner", action="store_true", help="hide the banner")
     g.add_argument("--version", action="version",
-                   version=f"%(prog)s {VERSION}", help="tampilkan versi")
+                   version=f"%(prog)s {VERSION}", help="show version")
     return ap
 
 
@@ -715,13 +715,13 @@ def main():
 
     needs_param = a.mode not in ("auth", "fuzz")
     if needs_param and not a.param:
-        ap.error("mode ini butuh -p")
+        ap.error("this mode requires -p")
     if a.mode == "auth" and not (a.user and a.pw):
-        ap.error("auth butuh --user dan --pass")
+        ap.error("auth requires --user and --pass")
     if a.mode == "fuzz" and not a.field:
-        ap.error("fuzz butuh minimal satu -f")
+        ap.error("fuzz requires at least one -f")
     if a.mode in ("cols", "dump") and not a.table:
-        ap.error("mode ini butuh -t")
+        ap.error("this mode requires -t")
 
     t = Target(a)
     extra = {}
