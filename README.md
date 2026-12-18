@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.png" alt="SQLMaling Cunguk banner" width="100%">
+</p>
+
 # sqli2.py
 
 Advanced SQL injection toolkit for **labs / targets you are authorized to test**: log in to a form with CSRF token handling, detect vulnerable parameters, enumerate tables/columns, and dump tables to CSV (streaming & resumable).
