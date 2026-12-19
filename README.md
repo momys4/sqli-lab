@@ -74,6 +74,7 @@ python3 sqli2.py --help
 | `--db mysql\|postgres\|mssql\|sqlite` | Target DBMS (default `mysql`) |
 | `--channel union\|blind\|time` | Extraction channel (default `blind`) |
 | `--comment STR` | SQL closing comment (default `-- -`) |
+| `-P, --prefix STR` | SQL breakout prefix after numeric seed, e.g. `'` (default auto-detect) |
 | `-c, --cols N` | Column count (skip probing) |
 | `-t, --table TABLE` | Table name |
 | `-C, --column COL` | Column to dump (repeatable) |
